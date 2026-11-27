@@ -48,9 +48,9 @@ STORAGES = {
 }
 
 ALLOWED_HOSTS = [
-    host.strip()
-    for host in os.environ.get("ALLOWED_HOSTS", ".vercel.app,localhost,127.0.0.1").split(",")
-    if host.strip()
+    h.strip()
+    for h in os.environ.get("ALLOWED_HOSTS", ".vercel.app,localhost,127.0.0.1").split(",")
+    if h.strip()
 ]
 
 CSRF_TRUSTED_ORIGINS = [
