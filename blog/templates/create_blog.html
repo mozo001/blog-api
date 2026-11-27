@@ -1,29 +1,39 @@
 {% extends 'index.html' %}
 
-
-{% block title %}Create New Blog{% endblock %}
+{% block title %}Create Post &mdash; BlogPress{% endblock %}
 
 {% block content %}
-    <h1>Create a New Blog Post</h1>
-
-    <form method="POST" action="" class="blog-form">
-        {% csrf_token %}
-
-        <div class="form-group">
-            <label for="title">Title</label>
-            <input type="text" id="title" name="title" required>
+    <section class="page-header">
+        <div>
+            <h1 class="page-title">Create New Post</h1>
+            <p class="page-subtitle">Publish a new article under your account.</p>
         </div>
+        <a href="{% url 'blog_list' %}" class="btn btn-secondary">Back to Feed</a>
+    </section>
 
-        <div class="form-group">
-            <label for="description">Short Description</label>
-            <input type="text" id="description" name="description" required>
-        </div>
+    <div class="card form-card">
+        <form method="POST" action="" class="form-stack">
+            {% csrf_token %}
 
-        <div class="form-group">
-            <label for="content">Content</label>
-            <textarea id="content" name="content" rows="8" required></textarea>
-        </div>
+            <div class="form-group">
+                <label for="title" class="form-label">Title</label>
+                <input type="text" id="title" name="title" class="form-control" placeholder="Enter a clear, descriptive title" required>
+            </div>
 
-        <button type="submit" class="btn btn-post">Publish Blog</button>
-    </form>
+            <div class="form-group">
+                <label for="description" class="form-label">Short Description</label>
+                <input type="text" id="description" name="description" class="form-control" placeholder="Brief summary shown in the feed" required>
+            </div>
+
+            <div class="form-group">
+                <label for="content" class="form-label">Content</label>
+                <textarea id="content" name="content" rows="10" class="form-control" placeholder="Write your article content here..." required></textarea>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Publish Post</button>
+                <a href="{% url 'blog_list' %}" class="btn btn-ghost">Cancel</a>
+            </div>
+        </form>
+    </div>
 {% endblock %}

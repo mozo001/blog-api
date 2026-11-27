@@ -1,27 +1,87 @@
 {% extends 'index.html' %}
 
-{% block title %}{{ blog.title }}{% endblock %}
+{% block title %}{{ blog.title }} &mdash; BlogPress{% endblock %}
 
 {% block content %}
-    <article class="blog-detail">
-        <h1>{{ blog.title }}</h1>
-        <p class="blog-description">{{ blog.description }}</p>
+    <div class="breadcrumb">
+        <a href="{% url 'blog_list' %}">&larr; Back to all articles</a>
+    </div>
+
+    <article class="card detail-card">
+        <header class="detail-header">
+            <div class="post-meta">
+                <span class="author-badge">@{{ blog.author.username|default:"anonymous" }}</span>
+                <span class="meta-dot">&bull;</span>
+                <time datetime="{{ blog.created_at|date:'c' }}">{{ blog.created_at|date:"M d, Y H:i" }}</time>
+            </div>
+            <h1 class="detail-title">{{ blog.title }}</h1>
+            <p class="detail-summary">{{ blog.description }}</p>
+        </header>
+
         <hr class="divider">
-        <div class="blog-content">{{ blog.content }}</div>
+
+        <div class="detail-body">{{ blog.content }}</div>
+
+        <hr class="divider">
+
+        <div class="detail-toolbar">
+            <div class="action-group">
+                {% if user.is_authenticated %}
+                    <form method="POST" action="{% url 'blog_like' blog.pk %}" class="inline-form">
+                        {% csrf_token %}
+                        <button type="submit" class="btn {% if user_liked %}btn-primary{% else %}btn-secondary{% endif %}">
+                            {% if user_liked %}Liked{% else %}Like{% endif %} ({{ blog.likes.count }})
+                        </button>
+                    </form>
+                {% else %}
+                    <span class="muted-text">{{ blog.likes.count }} Likes &bull; <a href="{% url 'login_view' %}">Log in</a> to like</span>
+                {% endif %}
+            </div>
+
+            {% if can_manage %}
+                <div class="action-group">
+                    <a href="{% url 'blog_update' blog.pk %}" class="btn btn-edit">Update Post</a>
+                    <form method="POST" action="{% url 'blog_delete' blog.pk %}" class="inline-form">
+                        {% csrf_token %}
+                        <button type="submit" name="_method" value="DELETE" class="btn btn-danger">
+                            Delete Post
+                        </button>
+                    </form>
+                </div>
+            {% endif %}
+        </div>
     </article>
 
-    <div class="action-bar">
-        <a href="{% url 'blog_update' blog.pk %}" class="btn btn-edit">Update Blog</a>
+    <section class="card comments-card">
+        <h2 class="section-heading">Comments ({{ blog.comments.count }})</h2>
 
-        <form method="POST" action="{% url 'blog_delete' blog.pk %}" class="inline-form">
-            {% csrf_token %}
-            <button type="submit" name="_method" value="DELETE" class="btn btn-delete">
-                Delete Blog
-            </button>
-        </form>
-    </div>
+        {% if user.is_authenticated %}
+            <form method="POST" action="{% url 'blog_comment' blog.pk %}" class="form-stack comment-form">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label for="comment-body" class="form-label">Leave a comment</label>
+                    <textarea id="comment-body" name="body" rows="3" class="form-control" placeholder="Share your thoughts..." required></textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary btn-sm">Post Comment</button>
+                </div>
+            </form>
+        {% else %}
+            <p class="muted-text"><a href="{% url 'login_view' %}">Log in</a> to post a comment.</p>
+        {% endif %}
 
-    <div class="back-link">
-        <a href="{% url 'blog_list' %}">&larr; Back to all blogs</a>
-    </div>
+        <div class="comment-list">
+            {% for comment in blog.comments.all %}
+                <div class="comment-item">
+                    <div class="comment-meta">
+                        <strong>@{{ comment.author.username }}</strong>
+                        <time datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|date:"M d, Y H:i" }}</time>
+                    </div>
+                    <p class="comment-text">{{ comment.body }}</p>
+                </div>
+            {% empty %}
+                <p class="muted-text">No comments yet. Start the discussion above.</p>
+            {% endfor %}
+        </div>
+    </section>
 {% endblock %}

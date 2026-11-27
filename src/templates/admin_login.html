@@ -1,0 +1,37 @@
+{% extends 'index.html' %}
+
+{% block title %}Admin Sign In &mdash; BlogPress{% endblock %}
+
+{% block content %}
+    <div class="auth-wrapper">
+        <div class="card auth-card auth-card-admin">
+            <span class="badge badge-admin">Privileged Access</span>
+            <h1 class="auth-title">Administrator Sign In</h1>
+            <p class="auth-subtitle">Restricted to authorized administrators and superusers.</p>
+
+            {% if error %}
+                <div class="alert alert-error">{{ error }}</div>
+            {% endif %}
+
+            <form method="POST" action="" class="form-stack">
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label for="admin-email" class="form-label">Admin Email</label>
+                    <input type="email" id="admin-email" name="email" class="form-control" autocomplete="username" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="admin-password" class="form-label">Password</label>
+                    <input type="password" id="admin-password" name="password" class="form-control" autocomplete="current-password" required>
+                </div>
+
+                <button type="submit" class="btn btn-dark btn-full">Sign In to Admin Panel</button>
+            </form>
+
+            <div class="auth-footer">
+                <span class="muted-text">New admins can only be granted access by an existing Admin or Superuser.</span>
+            </div>
+        </div>
+    </div>
+{% endblock %}

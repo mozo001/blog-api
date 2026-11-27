@@ -1,0 +1,46 @@
+{% extends 'index.html' %}
+
+{% block title %}Viewers: {{ blog.title }} &mdash; BlogPress{% endblock %}
+
+{% block content %}
+    <div class="breadcrumb">
+        <a href="{% url 'admin_dashboard' %}">&larr; Back to Admin Dashboard</a>
+    </div>
+
+    <section class="page-header">
+        <div>
+            <h1 class="page-title">Viewer Log: {{ blog.title }}</h1>
+            <p class="page-subtitle">Total recorded views: <strong>{{ viewers|length }}</strong></p>
+        </div>
+        <a href="{% url 'blog_detail' blog.pk %}" class="btn btn-secondary">Open Post</a>
+    </section>
+
+    <div class="card panel-section">
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Viewer</th>
+                        <th>Email</th>
+                        <th>IP Address</th>
+                        <th>Viewed At</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for v in viewers %}
+                        <tr>
+                            <td>{% if v.viewer %}<strong>@{{ v.viewer.username }}</strong>{% else %}Anonymous{% endif %}</td>
+                            <td>{% if v.viewer %}{{ v.viewer.email }}{% else %}&mdash;{% endif %}</td>
+                            <td><code>{{ v.ip_address|default:"&mdash;" }}</code></td>
+                            <td>{{ v.viewed_at|date:"M d, Y H:i:s" }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="4" class="empty-cell">No viewers recorded for this blog yet.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}

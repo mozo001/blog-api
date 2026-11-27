@@ -1,0 +1,185 @@
+{% extends 'index.html' %}
+
+{% block title %}Admin Analytics Dashboard &mdash; BlogPress{% endblock %}
+
+{% block content %}
+    <section class="page-header">
+        <div>
+            <h1 class="page-title">Analytics &amp; Moderation Dashboard</h1>
+            <p class="page-subtitle">Monitor blog views, engagement, users, and admin permissions.</p>
+        </div>
+        <a href="{% url 'blog_list' %}" class="btn btn-secondary">View Public Feed</a>
+    </section>
+
+    <section class="stats-grid">
+        <div class="card stat-card">
+            <span class="stat-label">Total Views</span>
+            <strong class="stat-value">{{ total_views }}</strong>
+            <span class="stat-sub">24h: {{ views_24h }} &bull; 7d: {{ views_7d }}</span>
+        </div>
+
+        <div class="card stat-card">
+            <span class="stat-label">Users</span>
+            <strong class="stat-value">{{ total_users }}</strong>
+            <span class="stat-sub">Active: {{ active_users }} &bull; Blocked: {{ blocked_users }}</span>
+        </div>
+
+        <div class="card stat-card">
+            <span class="stat-label">Published Posts</span>
+            <strong class="stat-value">{{ total_blogs }}</strong>
+            <span class="stat-sub">All active articles</span>
+        </div>
+
+        <div class="card stat-card">
+            <span class="stat-label">Engagement</span>
+            <strong class="stat-value">{{ total_likes }} Likes</strong>
+            <span class="stat-sub">{{ total_comments }} Comments</span>
+        </div>
+    </section>
+
+    {% if user.is_admin_role or user.is_superuser %}
+        <section class="card panel-section">
+            <div class="panel-header">
+                <div>
+                    <h2 class="section-heading">Approve / Register New Admin</h2>
+                    <p class="muted-text">Only an existing Admin or Superuser can grant or create an Admin account.</p>
+                </div>
+            </div>
+
+            <form method="POST" action="{% url 'admin_grant_admin_role' %}" class="inline-grant-form">
+                {% csrf_token %}
+                <div class="grant-grid">
+                    <div class="form-group">
+                        <label for="target-user" class="form-label">Select Existing User</label>
+                        <select id="target-user" name="user_id" class="form-control" required>
+                            <option value="">-- Choose user --</option>
+                            {% for u in users %}
+                                {% if u.role != 'admin' and not u.is_superuser %}
+                                    <option value="{{ u.pk }}">{{ u.username }} ({{ u.email }}) &mdash; {{ u.role }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group grant-btn-wrap">
+                        <button type="submit" class="btn btn-primary">Approve as Admin</button>
+                    </div>
+                </div>
+            </form>
+        </section>
+    {% endif %}
+
+    <section class="card panel-section">
+        <h2 class="section-heading">Top Blogs &amp; Viewer Logs</h2>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Author</th>
+                        <th>Views</th>
+                        <th>Likes</th>
+                        <th>Comments</th>
+                        <th>Viewers</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for blog in top_blogs %}
+                        <tr>
+                            <td><a href="{% url 'blog_detail' blog.pk %}" class="table-link">{{ blog.title }}</a></td>
+                            <td>@{{ blog.author.username|default:"—" }}</td>
+                            <td>{{ blog.total_views }}</td>
+                            <td>{{ blog.total_likes }}</td>
+                            <td>{{ blog.total_comments }}</td>
+                            <td><a href="{% url 'admin_blog_viewers' blog.pk %}" class="table-link">Who Viewed</a></td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="6" class="empty-cell">No blog analytics available yet.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card panel-section">
+        <h2 class="section-heading">User Management</h2>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Username</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Posts</th>
+                        <th>Status</th>
+                        <th>Moderation</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                        <tr>
+                            <td><strong>{{ u.username }}</strong></td>
+                            <td>{{ u.email }}</td>
+                            <td><span class="role-pill role-{{ u.role }}">{{ u.role }}</span></td>
+                            <td>{{ u.blog_count }}</td>
+                            <td>
+                                {% if u.is_blocked %}
+                                    <span class="status-pill status-blocked">Blocked</span>
+                                {% else %}
+                                    <span class="status-pill status-active">Active</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if u != request.user and not u.is_superuser %}
+                                    <form method="POST" action="{% url 'admin_toggle_block_user' u.pk %}" class="inline-form">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm {% if u.is_blocked %}btn-success{% else %}btn-danger{% endif %}">
+                                            {% if u.is_blocked %}Unblock{% else %}Block{% endif %}
+                                        </button>
+                                    </form>
+                                {% else %}
+                                    <span class="muted-text">Protected</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="6" class="empty-cell">No users found.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card panel-section">
+        <h2 class="section-heading">Recent Blog Views</h2>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Blog</th>
+                        <th>Viewer</th>
+                        <th>IP Address</th>
+                        <th>Timestamp</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for v in recent_views %}
+                        <tr>
+                            <td>{{ v.blog.title }}</td>
+                            <td>{% if v.viewer %}@{{ v.viewer.username }}{% else %}Anonymous{% endif %}</td>
+                            <td><code>{{ v.ip_address|default:"—" }}</code></td>
+                            <td>{{ v.viewed_at|date:"M d, Y H:i" }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="4" class="empty-cell">No recent views recorded.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endblock %}

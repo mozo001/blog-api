@@ -1,0 +1,54 @@
+{% extends 'index.html' %}
+
+{% block title %}Register &mdash; BlogPress{% endblock %}
+
+{% block content %}
+    <div class="auth-wrapper">
+        <div class="card auth-card">
+            <h1 class="auth-title">Create Account</h1>
+            <p class="auth-subtitle">Accounts are saved only after OTP verification is completed.</p>
+
+            {% if error %}
+                <div class="alert alert-error">{{ error }}</div>
+            {% endif %}
+
+            <form method="POST" action="" class="form-stack">
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label for="username" class="form-label">Username</label>
+                    <input type="text" id="username" name="username" class="form-control" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="email" class="form-label">Email Address</label>
+                    <input type="email" id="email" name="email" class="form-control" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="role" class="form-label">Account Role</label>
+                    <select id="role" name="role" class="form-control">
+                        <option value="author">Author (Create &amp; manage own posts)</option>
+                        <option value="reader">Reader (Read, like &amp; comment)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="password" class="form-label">Password</label>
+                    <input type="password" id="password" name="password" class="form-control" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="password2" class="form-label">Confirm Password</label>
+                    <input type="password" id="password2" name="password2" class="form-control" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-full">Send OTP Code</button>
+            </form>
+
+            <div class="auth-footer">
+                <span>Already registered? <a href="{% url 'login_view' %}">Sign in</a></span>
+            </div>
+        </div>
+    </div>
+{% endblock %}
