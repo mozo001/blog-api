@@ -20,14 +20,18 @@ MIDDLEWARE = [
 ]
 
 # Neon PostgreSQL via DATABASE_URL
-DATABASES = {
-    "default": dj_database_url.config(
-        default=os.environ.get("DATABASE_URL"),
-        conn_max_age=600,
-        ssl_require=True,
-    )
-}
+SECRET_KEY = os.environ.get("SECRET_KEY", "unsafe-build-placeholder-key")
+DEBUG = os.environ.get("DEBUG", "False").lower() == "true"
 
+DATABASE_URL = os.environ.get("DATABASE_URL")
+if DATABASE_URL:
+    DATABASES = {
+        "default": dj_database_url.config(
+            default=DATABASE_URL,
+            conn_max_age=600,
+            ssl_require=True,
+        )
+    }
 # Static files for Docker & Vercel
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
