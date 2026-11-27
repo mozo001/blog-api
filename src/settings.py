@@ -7,6 +7,8 @@ import environ
 import os
 import dj_database_url
 
+BASE_DIR = Path(__file__).resolve().parent.parent
+
 # Insert WhiteNoise right after SecurityMiddleware
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
