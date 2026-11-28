@@ -1,180 +1,62 @@
-# Bloger
+# Blog REST API & Web Platform (Django 6.1.3 + DRF + SimpleJWT)
 
-A Django and Django REST Framework (DRF) application providing both server-rendered HTML views and a RESTful JSON API for managing blog posts with UUIDv4 primary keys and OpenAPI 3.0 documentation via `drf-spectacular`.
+A production-grade blogging platform built with **Django 6.1.3**, **Django REST Framework (DRF)**, **SimpleJWT**, **drf-spectacular** (OpenAPI/Swagger), **Neon PostgreSQL**, **WhiteNoise**, and **Docker**. It provides both server-rendered HTML template views (with session authentication and admin/dashboard routes) and a complete REST API with JWT authentication, OTP verification, role-based access control (RBAC), object-level ownership permissions, post likes, comment management, and engagement analytics.
 
-## Features
+---
 
-- **Dual Interface:** Server-rendered HTML views (`index.html`, `blog_detail.html`, `create_blog.html`, `update_blog.html`) alongside JSON REST API endpoints.
-- **Full CRUD Support:** Create, retrieve, full/partial update (`PUT`/`PATCH`), and delete blog posts.
-- **UUIDv4 Identifiers:** Non-sequential `UUIDField` primary keys (`uuid4`) for blog records.
-- **Environment-Based Configuration:** Managed via `django-environ` and `.env` files for clean separation of secrets and environment settings.
-- **Interactive API Docs:** OpenAPI 3.0 schema with Swagger UI and ReDoc via `drf-spectacular`.
-- **Modular Layout:** Separation between Django project configuration (`src/`) and the feature app (`blog/`).
+## Features & Parity Between Templates and DRF API
 
-## Tech Stack
+Every core user and moderator/admin feature available in the HTML template views is exposed through equivalent DRF API endpoints so web clients, mobile apps, and API consumers share the same domain logic and permissions:
 
-- **Language & Framework:** Python 3, Django, Django REST Framework (DRF)
-- **Environment Management:** `django-environ`
-- **API Documentation:** `drf-spectacular` (OpenAPI 3.0)
-- **Database:** SQLite (default in development; PostgreSQL recommended for production)
+| Feature / Workflow | HTML Template / Admin Route | DRF REST API Endpoint | Access / Permissions |
+| :--- | :--- | :--- | :--- |
+| **Register & Request OTP** | `/register/` | `POST /api/auth/register/request-otp/` | Public (`AllowAny`) |
+| **Verify OTP & Activate Account** | `/verify-otp/` | `POST /api/auth/register/verify-otp/` | Public (`AllowAny`) |
+| **Login & Logout** | `/login/`, `/logout/` | `POST /api/auth/token/`, `POST /api/auth/token/refresh/`, `POST /api/auth/logout/` | Public login; Authenticated logout/blacklist |
+| **Current User Profile** | `/profile/` | `GET / PATCH /api/auth/me/` | Authenticated (`IsAuthenticated`) |
+| **List & Search Blog Posts** | `/` | `GET /api/posts/` | Public (`AllowAny` / `IsAuthenticatedOrReadOnly`) |
+| **Create Blog Post** | `/posts/create/` | `POST /api/posts/` | Authenticated (`IsAuthenticated`) |
+| **Post Detail & View Tracking** | `/posts/<slug>/` | `GET /api/posts/<slug>/` | Public read; view counter incremented |
+| **Update / Delete Blog Post** | `/posts/<slug>/edit/`, `/posts/<slug>/delete/` | `PUT / PATCH / DELETE /api/posts/<slug>/` | Author (`IsOwnerOrAdmin`) or Admin |
+| **Like / Unlike Post** | `POST /posts/<slug>/like/` | `POST /api/posts/<slug>/like/` | Authenticated (`IsAuthenticated`) |
+| **Create / List / Delete Comments** | `POST /posts/<slug>/comment/`, `POST /comments/<id>/delete/` | `GET / POST /api/posts/<slug>/comments/`, `DELETE /api/comments/<id>/` | Public read; Authenticated create; Author/Admin delete |
+| **Admin / Staff Dashboard & Django Admin** | `/admin/`, `/dashboard/` | `GET /api/admin/analytics/`, `GET / PATCH /api/admin/users/` | Staff / Admin (`IsAdminUser` / RBAC role check) |
+| **Interactive API Docs & Schema** | — | `GET /api/schema/`, `GET /api/docs/` | Public or configured via `SPECTACULAR_SETTINGS` |
+
+---
 
 ## Project Structure
 
 ```text
-.
+blog-api/
 ├── blog/
-│   ├── migrations/       # Database migrations
-│   ├── templates/        # Blog HTML templates (index, detail, create, update)
-│   ├── admin.py          # Django admin registration
-│   ├── apps.py           # App configuration
-│   ├── models.py         # Blog model definition
-│   ├── serializers.py    # DRF serializers
-│   ├── tests.py          # Unit and integration tests
-│   ├── urls.py           # API and HTML route definitions
-│   └── views.py          # DRF API views and HTML template views
+│   ├── migrations/
+│   ├── templates/
+│   │   └── blog/
+│   ├── __init__.py
+│   ├── admin.py
+│   ├── apps.py
+│   ├── middleware.py
+│   ├── models.py          # Custom User, Blog, Comment, PostLike, OTPVerification
+│   ├── otp_utils.py       # OTP generation, hashing/expiry, and email dispatch
+│   ├── permissions.py     # IsOwnerOrAdmin, IsAdminRole, etc.
+│   ├── serializers.py     # Auth, OTP, User, Blog, Comment, Analytics serializers
+│   ├── tests.py
+│   ├── urls.py            # Template + Admin dashboard + DRF API routes
+│   ├── utils.py
+│   └── views.py           # Template views + DRF ViewSets / APIViews
 ├── src/
-│   ├── templates/        # Project-level templates
-│   ├── asgi.py           # ASGI entry point
-│   ├── settings.py       # Django settings (configured with django-environ)
-│   ├── urls.py           # Root URL configuration
-│   └── wsgi.py           # WSGI entry point
-├── .env.example          # Example environment variables template
-├── manage.py             # Django CLI entry point
-├── requirements.txt      # Python dependencies
-└── README.md
-```
-
-## Getting Started (Local Development)
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/mozo001/blog-api.git
-cd blog-api
-```
-
-### 2. Create and Activate a Virtual Environment
-
-**Linux / macOS:**
-```bash
-python3 -m venv venv
-source venv/bin/activate
-```
-
-**Windows (PowerShell):**
-```powershell
-python -m venv venv
-venv\Scripts\Activate.ps1
-```
-
-### 3. Install Dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-*(Ensure `django-environ` is included in `requirements.txt`.)*
-
-### 4. Configure Environment Variables
-
-Copy the example environment file to `.env` and update the values for your local environment:
-
-**Linux / macOS:**
-```bash
-cp .env.example .env
-```
-
-**Windows (PowerShell):**
-```powershell
-Copy-Item .env.example .env
-```
-
-Example `.env` configuration:
-
-```env
-DEBUG=True
-SECRET_KEY=replace-with-a-strong-unique-secret-key
-ALLOWED_HOSTS=localhost,127.0.0.1
-```
-
-> **Security Note:** Never commit your real `.env` file or production `SECRET_KEY` to version control. Ensure `.env` is listed in `.gitignore`, and keep `.env.example` populated with placeholder values only.
-
-### 5. Apply Migrations
-
-```bash
-python manage.py makemigrations
-python manage.py migrate
-```
-
-### 6. Create an Admin Superuser (Optional)
-
-```bash
-python manage.py createsuperuser
-```
-
-### 7. Run the Development Server
-
-```bash
-python manage.py runserver
-```
-
-The application will be available at `http://127.0.0.1:8000/`.
-
-## API Documentation
-
-When `drf-spectacular` routes are configured in your URLs, documentation is exposed at:
-
-- **Swagger UI:** `/blogs/docs/` (verify exact path in `src/urls.py` / `blog/urls.py`)
-- **ReDoc:** `/blogs/redoc/`
-- **OpenAPI Schema:** `/blogs/schema/`
-
-## Endpoints
-
-> **Note:** Check `src/urls.py` to confirm whether `blog.urls` is mounted at root (`/`) or under a prefix such as `/blog/`.
-
-### REST API Endpoints (`blog/urls.py`)
-
-| Method | Path | Description |
-| :--- | :--- | :--- |
-| `GET` | `blogs/` | List all blog posts |
-| `POST` | `blogs/create/` | Create a new blog post |
-| `GET` | `blogs/<uuid:pk>/` | Retrieve a single blog post |
-| `PUT` | `blogs/<uuid:pk>/update/` | Full update of a blog post |
-| `PATCH` | `blogs/<uuid:pk>/update/` | Partial update of a blog post |
-| `DELETE` | `blogs/<uuid:pk>/delete/` | Delete a blog post |
-
-### HTML Views (`blog/urls.py`)
-
-| Method | Path | Description |
-| :--- | :--- | :--- |
-| `GET` | `/` | Blog list page (`index.html`) |
-| `GET` / `POST` | `create/` | Create blog form |
-| `GET` | `<uuid:pk>/` | Blog detail page (`blog_detail.html`) |
-| `GET` / `POST` | `<uuid:pk>/update/` | Update blog form (`update_blog.html`) |
-| `GET` / `POST` | `<uuid:pk>/delete/` | Delete confirmation / action |
-
-## Data Model
-
-### `Blog` (`blog.models.Blog`)
-
-Ordered by `-created_at` (newest first).
-
-| Field | Type | Constraints / Notes |
-| :--- | :--- | :--- |
-| `id` | `UUIDField` | Primary key, auto-generated `uuid4`, `editable=False` |
-| `title` | `CharField` | `max_length=255` |
-| `description` | `CharField` | `max_length=500` |
-| `content` | `TextField` | Main post body |
-| `created_at` | `DateTimeField` | Auto-set on creation (`auto_now_add=True`) |
-| `updated_at` | `DateTimeField` | Auto-updated on save (`auto_now=True`) |
-
-## Production Readiness & Best Practices
-
-To move from local development to a production-grade deployment:
-
-1. **Secrets & Environment Config:** In `src/settings.py`, read `.env` (rather than `.env.example`) via `environ.Env.read_env(BASE_DIR / ".env")`, generate a new cryptographically secure `SECRET_KEY` for production, set `DEBUG=False`, and configure `ALLOWED_HOSTS` via environment variables.
-2. **Production Database:** Replace SQLite (`db.sqlite3`) with PostgreSQL (`DATABASE_URL` via `env.db()`) and manage schema changes strictly through versioned migrations (`python manage.py migrate`).
-3. **WSGI/ASGI & Reverse Proxy:** Serve the app with Gunicorn (or Uvicorn for async) behind Nginx, with HTTPS/TLS enabled.
-4. **Static Files:** Configure `STATIC_ROOT`, run `python manage.py collectstatic`, and serve static assets via WhiteNoise or a reverse proxy/CDN.
-5. **Security, Auth & Pagination:** Add authentication/permissions (`IsAuthenticated` or role/ownership checks as needed), configure CORS/CSRF settings explicitly, enable DRF pagination/throttling, and ensure user inputs are validated/sanitized before rendering HTML or saving records.
-6. **Testing & CI:** Expand unit and API tests in `blog/tests.py` and run `python manage.py test` (plus linting/type checks) in CI before merging or deploying.
+│   ├── templates/
+│   ├── __init__.py
+│   ├── asgi.py
+│   ├── settings.py        # Environment-driven config, Neon DB, WhiteNoise, JWT
+│   ├── urls.py            # Root URL routing (/admin/, blog routes, /api/)
+│   └── wsgi.py            # WSGI entrypoint (`application` and `app`)
+├── static/
+├── .env.example
+├── docker-compose.yaml
+├── Dockerfile
+├── manage.py
+├── requirements.txt
+├── vercel.json
+└── wsgi.py                # Root WSGI entrypoint for serverless/WSGI hosts
